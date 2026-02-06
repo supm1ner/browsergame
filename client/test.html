@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест подключения</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #2c3e50;
+            color: white;
+        }
+        .test-item {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #95a5a6;
+        }
+        .test-item.success {
+            border-left-color: #2ecc71;
+        }
+        .test-item.error {
+            border-left-color: #e74c3c;
+        }
+        .test-item.warning {
+            border-left-color: #f39c12;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        #log {
+            background: #000;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        .log-success { color: #2ecc71; }
+        .log-error { color: #e74c3c; }
+        .log-info { color: #3498db; }
+        .log-warning { color: #f39c12; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Диагностика подключения</h1>
+    
+    <div class="test-item" id="status-http">
+        <strong>HTTP сервер:</strong> <span id="http-status">Проверка...</span>
+    </div>
+    
+    <div class="test-item" id="status-ws">
+        <strong>WebSocket сервер:</strong> <span id="ws-status">Проверка...</span>
+    </div>
+    
+    <div class="test-item">
+        <strong>Адрес страницы:</strong> <span id="page-url"></span>
+    </div>
+    
+    <div class="test-item">
+        <strong>WebSocket URL:</strong> <span id="ws-url"></span>
+    </div>
+    
+    <button onclick="testConnection()">🔄 Повторить тест</button>
+    <button onclick="clearLog()">🗑️ Очистить лог</button>
+    <button onclick="window.location.href='index.html'">▶️ Запустить игру</button>
+    
+    <div id="log"></div>
+    
+    <script>
+        const logDiv = document.getElementById('log');
+        
+        function log(message, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            const line = document.createElement('div');
+            line.className = `log-${type}`;
+            line.textContent = `[${time}] ${message}`;
+            logDiv.appendChild(line);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            logDiv.innerHTML = '';
+        }
+        
+        function testConnection() {
+            clearLog();
+            log('Начало диагностики...', 'info');
+            
+            // Проверка HTTP
+            const pageUrl = window.location.href;
+            document.getElementById('page-url').textContent = pageUrl;
+            log(`Адрес страницы: ${pageUrl}`, 'info');
+            
+            // Определение WebSocket URL
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsHost = window.location.hostname;
+            const wsPort = '8080';
+            const wsUrl = `${wsProtocol}//${wsHost}:${wsPort}`;
+            
+            document.getElementById('ws-url').textContent = wsUrl;
+            log(`WebSocket URL: ${wsUrl}`, 'info');
+            
+            // Тест HTTP
+            log('Тестирование HTTP сервера...', 'info');
+            fetch(window.location.origin)
+                .then(response => {
+                    if (response.ok) {
+                        document.getElementById('status-http').className = 'test-item success';
+                        document.getElementById('http-status').textContent = '✓ Работает';
+                        log('✓ HTTP сервер работает', 'success');
+                    } else {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('status-http').className = 'test-item error';
+                    document.getElementById('http-status').textContent = '✗ Ошибка: ' + error.message;
+                    log('✗ HTTP сервер недоступен: ' + error.message, 'error');
+                });
+            
+            // Тест WebSocket
+            log('Тестирование WebSocket сервера...', 'info');
+            const ws = new WebSocket(wsUrl);
+            
+            const timeout = setTimeout(() => {
+                ws.close();
+                document.getElementById('status-ws').className = 'test-item error';
+                document.getElementById('ws-status').textContent = '✗ Таймаут подключения';
+                log('✗ WebSocket: таймаут подключения (10 сек)', 'error');
+                log('Возможные причины:', 'warning');
+                log('  - Порт 8080 закрыт на роутере', 'warning');
+                log('  - Файрвол блокирует соединение', 'warning');
+                log('  - Сервер не запущен', 'warning');
+            }, 10000);
+            
+            ws.onopen = () => {
+                clearTimeout(timeout);
+                document.getElementById('status-ws').className = 'test-item success';
+                document.getElementById('ws-status').textContent = '✓ Подключено';
+                log('✓ WebSocket подключен успешно', 'success');
+                
+                // Тест авторизации
+                log('Отправка тестового сообщения авторизации...', 'info');
+                ws.send(JSON.stringify({
+                    type: 'auth',
+                    username: 'TestUser_' + Math.floor(Math.random() * 1000)
+                }));
+            };
+            
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                log(`✓ Получено сообщение: ${message.type}`, 'success');
+                
+                if (message.type === 'auth_success') {
+                    log(`✓ Авторизация успешна! ID: ${message.playerId}`, 'success');
+                } else if (message.type === 'room_state') {
+                    log(`✓ Состояние комнаты получено. Игроков: ${message.players.length}`, 'success');
+                }
+                
+                log(JSON.stringify(message, null, 2), 'info');
+            };
+            
+            ws.onerror = (error) => {
+                clearTimeout(timeout);
+                document.getElementById('status-ws').className = 'test-item error';
+                document.getElementById('ws-status').textContent = '✗ Ошибка подключения';
+                log('✗ Ошибка WebSocket', 'error');
+                log('Проверьте:', 'warning');
+                log('  1. Сервер запущен (npm start)', 'warning');
+                log('  2. Порт 8080 открыт на роутере', 'warning');
+                log('  3. Файрвол разрешает соединения', 'warning');
+            };
+            
+            ws.onclose = (event) => {
+                if (event.wasClean) {
+                    log(`Соединение закрыто (код: ${event.code})`, 'info');
+                } else {
+                    log('Соединение прервано', 'error');
+                }
+            };
+        }
+        
+        // Автоматический запуск при загрузке
+        window.addEventListener('load', testConnection);
+    </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Статистика сервера</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #1abc9c;
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            border-left: 4px solid #1abc9c;
+        }
+        
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #1abc9c;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #bdc3c7;
+            margin-top: 5px;
+        }
+        
+        .refresh-btn {
+            background: #1abc9c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .refresh-btn:hover {
+            background: #16a085;
+        }
+        
+        .back-link {
+            display: block;
+            text-align: center;
+            color: #3498db;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        
+        .error {
+            background: #e74c3c;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>📊 Статистика сервера</h1>
+    
+    <div class="error" id="error">Ошибка загрузки статистики</div>
+    
+    <div class="stat-card">
+        <div class="stat-value" id="totalUsers">-</div>
+        <div class="stat-label">Всего зарегистрировано</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-value" id="onlinePlayers">-</div>
+        <div class="stat-label">Игроков онлайн</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-value" id="rooms">-</div>
+        <div class="stat-label">Активных комнат</div>
+    </div>
+    
+    <button class="refresh-btn" onclick="loadStats()">🔄 Обновить</button>
+    
+    <a href="index.html" class="back-link">← Вернуться в игру</a>
+    
+    <script>
+        async function loadStats() {
+            try {
+                document.getElementById('error').classList.remove('show');
+                
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                document.getElementById('totalUsers').textContent = data.totalUsers;
+                document.getElementById('onlinePlayers').textContent = data.onlinePlayers;
+                document.getElementById('rooms').textContent = data.rooms;
+            } catch (error) {
+                console.error('Ошибка загрузки статистики:', error);
+                document.getElementById('error').classList.add('show');
+            }
+        }
+        
+        // Загрузка при открытии страницы
+        loadStats();
+        
+        // Автообновление каждые 5 секунд
+        setInterval(loadStats, 5000);
+    </script>
+</body>
+</html>

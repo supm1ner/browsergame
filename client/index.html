@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Multiplayer Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #2c3e50;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: #34495e;
+            cursor: default;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+        
+        #ui div {
+            margin: 3px 0;
+        }
+        
+        #ui button {
+            margin-top: 10px;
+            padding: 5px 10px;
+            cursor: pointer;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        
+        #ui button:hover {
+            background: #c0392b;
+        }
+        
+        #chatInput {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            max-width: 500px;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            z-index: 100;
+            background: rgba(255,255,255,0.9);
+        }
+        
+        #inventory {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 5px;
+            color: white;
+            z-index: 100;
+        }
+        
+        .equipment-slot {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #1abc9c;
+            margin: 5px;
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div><strong>Игрок:</strong> <span id="currentUsername" style="color: #f39c12;">...</span></div>
+        <div><strong>Статус:</strong> <span id="connectionStatus" style="color: #f39c12;">Подключение...</span></div>
+        <div><strong>Игроков:</strong> <span id="playerCount">0</span></div>
+        <div><strong>Позиция:</strong> <span id="position">0, 0</span></div>
+        <button onclick="game.logout()">Выйти</button>
+    </div>
+    
+    <div id="voiceControls" style="position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 100;">
+        <button id="voiceToggle" onclick="if(window.game && window.game.voiceChat) window.game.voiceChat.toggleVoiceChat()" style="padding: 10px 20px; background: #2ecc71; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; margin: 0 5px;">
+            🎤 Включить голос
+        </button>
+        <button id="muteToggle" onclick="if(window.game && window.game.voiceChat) window.game.voiceChat.toggleMute()" style="padding: 10px 20px; background: #f39c12; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; margin: 0 5px; display: none;">
+            🔊 Мут
+        </button>
+    </div>
+    
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="inventory">
+        <div>Экипировка:</div>
+        <div class="equipment-slot" data-slot="head" title="Голова"></div>
+        <div class="equipment-slot" data-slot="body" title="Тело"></div>
+        <div class="equipment-slot" data-slot="legs" title="Ноги"></div>
+    </div>
+    
+    <input type="text" id="chatInput" placeholder="Введите сообщение..." maxlength="100">
+    
+    <script src="js/voiceChat.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
